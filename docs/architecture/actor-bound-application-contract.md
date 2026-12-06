@@ -1,7 +1,7 @@
 # Actor-bound application contract
 
 This document defines the v0.7 trust boundary between an authenticated
-application host (for example LaunchApp Portal) and Animus. The application
+application host (for example Launchapp Portal) and Animus. The application
 authenticates the request. Animus accepts identity only through the trusted
 process/control boundary and never from model output, tool payloads, YAML, or a
 subject record.

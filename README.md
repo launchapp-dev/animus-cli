@@ -29,7 +29,7 @@
 > is what made that possible. At one point I had 16 projects with 80 agents
 > running in parallel doing real work. This is what I always wished existed."
 >
-> — Sami, building [LaunchApp](https://launchapp.dev)
+> — Sami, building [Launchapp](https://launchapp.dev)
 
 <br/>
 

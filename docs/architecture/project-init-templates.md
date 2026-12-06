@@ -9,7 +9,7 @@ opinionated project pattern such as:
 - conductor-driven orchestration
 - task-queue-only execution
 - direct workflow execution without a conductor
-- future domain patterns owned by LaunchApp or third parties
+- future domain patterns owned by Launchapp or third parties
 
 This document defines a template-driven init architecture that builds on the
 existing pack system instead of bypassing it.
@@ -30,7 +30,7 @@ onboarding:
 - there is no concept of "pattern" or "operating model"
 - packs are installable, but the old setup flow did not help a project choose them
 - there is no curated path for starter agents, MCP defaults, or workflow refs
-- LaunchApp cannot ship a beautiful first-run catalog without editing the binary
+- Launchapp cannot ship a beautiful first-run catalog without editing the binary
 
 ## Core Decision
 
@@ -138,7 +138,7 @@ separate distribution path.
 
 ### Recommended First Registry
 
-The first curated registry should live under LaunchApp control:
+The first curated registry should live under Launchapp control:
 
 `launchapp-dev/animus-project-templates`
 
@@ -354,13 +354,13 @@ The better design is:
 - Add template manifest parsing and validation.
 - Add `animus init --template ...` with local or cached template loading.
 - Support `copy` mode only.
-- Ship 2-3 first-party LaunchApp templates.
+- Ship 2-3 first-party Launchapp templates.
 
 ### Phase 2: Registry and Search
 
 - Extend the marketplace model to index templates in addition to packs.
 - Add `animus init templates list/search/inspect`.
-- Add registry sync for LaunchApp-managed template catalogs.
+- Add registry sync for Launchapp-managed template catalogs.
 
 ### Phase 3: Clone + Overlay
 
@@ -389,7 +389,7 @@ The next implementation slice should be:
 
 1. add a template manifest type and validator in `orchestrator-config`
 2. add a dedicated `animus init` command in `orchestrator-cli`
-3. support one first-party LaunchApp template registry repo
+3. support one first-party Launchapp template registry repo
 4. implement `copy` mode with pack activation and preview output
 
 That is the smallest slice that creates a materially better onboarding

@@ -10,7 +10,7 @@ YAML-defined phase-local fields, see [Phase Contracts](../architecture/phase-con
 
 > **YAML is the default config source.** As of v0.6 the daemon can read
 > workflow and agent config from an installed `config_source` plugin instead
-> of these YAML files (e.g. `animus-config-postgres` for the LaunchApp portal).
+> of these YAML files (e.g. `animus-config-postgres` for the Launchapp portal).
 > This document describes the YAML surface, which remains the default for all
 > projects that do not have a `config_source` plugin installed.
 > See [Config sources (v0.6)](configuration.md#config-sources-v06) for details.

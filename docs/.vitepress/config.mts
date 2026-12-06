@@ -174,7 +174,7 @@ export default withMermaid(
 
       footer: {
         message: 'Released under the Elastic License 2.0 (ELv2). Built and maintained by <a href="https://launchapp.dev">Launchapp</a>.',
-        copyright: 'Copyright 2024-present LaunchApp / Sami Shukri',
+        copyright: 'Copyright 2024-present Launchapp / Sami Shukri',
       },
 
       editLink: {

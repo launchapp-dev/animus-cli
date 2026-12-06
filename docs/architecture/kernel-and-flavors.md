@@ -280,7 +280,7 @@ Both stories are true. They live on different surfaces (`README.md` vs.
 
 ### Rule 5: No new sibling products
 
-The git service, the standalone task management product, "other LaunchApp
+The git service, the standalone task management product, "other Launchapp
 products" do NOT become flavors or kernel additions. They are separate
 companies' worth of work. They live in the long-term vision deck, not in this
 repository.
@@ -443,7 +443,7 @@ The default source remains the in-tree YAML scan (`.animus/workflows/*.yaml`). W
 `Ok(None)` and the kernel falls back to the in-tree YAML acquisition path, so existing
 projects are completely unaffected.
 
-`animus-config-postgres` (the LaunchApp portal) is the first production `config_source`
+`animus-config-postgres` (the Launchapp portal) is the first production `config_source`
 plugin. It lets the portal daemon read team/workflow definitions straight from a Postgres
 metadata DB, removing the YAML-on-disk intermediary entirely. The same protocol supports
 any future source (API, GitOps, remote control plane) without kernel changes.

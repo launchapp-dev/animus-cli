@@ -650,7 +650,7 @@ legacy aliases; the old names will not be read.
 | `ANIMUS_PLUGIN_SIGNATURE_POLICY` | Default cosign signature policy for `animus plugin install` / `animus install` when no per-call `--signature-policy` flag is passed: `strict` (fail closed), `warn` (verify-if-present; the default when unset), or `skip` (disabled). Sits below the per-call flag and above the `plugins.signature_policy` config field. Cloud/CI sets this to `strict` once; unset locally keeps `warn`. Unrecognized values are logged and ignored (never a silent downgrade) |
 | `ANIMUS_PLUGIN_PATH` | Colon-separated list of additional directories to scan for `animus-provider-*` and `animus-plugin-*` binaries during plugin discovery |
 | `ANIMUS_SERVER` | Set to `1` to mark this host as headless/server. Among other effects, it makes plugin-install publisher TOFU fail closed for unknown orgs (no interactive prompt, and `--yes`/`--force` will not auto-trust an unknown org) |
-| `ANIMUS_TEMPLATE_REGISTRY_URL` | Override the default template registry URL used by `animus init`. Defaults to the LaunchApp project-templates registry |
+| `ANIMUS_TEMPLATE_REGISTRY_URL` | Override the default template registry URL used by `animus init`. Defaults to the Launchapp project-templates registry |
 
 ### Runner and workflow
 
@@ -1064,7 +1064,7 @@ plugin is published as the default-flavor impl. In the meantime `animus daemon p
 does not report this role as missing, and `--skip-preflight` is not needed for
 YAML-only projects.
 
-`animus-config-postgres` (the LaunchApp portal, running a from-source v0.6 binary) is
+`animus-config-postgres` (the Launchapp portal, running a from-source v0.6 binary) is
 the first production `config_source` plugin. The general-audience release of the role
 tracks the publication of `launchapp-dev/animus-config-yaml`.
 
