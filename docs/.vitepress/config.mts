@@ -60,6 +60,7 @@ export default withMermaid(
             { text: 'Configuration', link: '/reference/configuration' },
           ],
         },
+        { text: 'Work with us', link: '/work-with-us' },
       ],
 
       sidebar: [
@@ -172,7 +173,7 @@ export default withMermaid(
       ],
 
       footer: {
-        message: 'Released under the Elastic License 2.0 (ELv2).',
+        message: 'Released under the Elastic License 2.0 (ELv2). Built and maintained by <a href="https://launchapp.dev">Launchapp</a>.',
         copyright: 'Copyright 2024-present LaunchApp / Sami Shukri',
       },
 

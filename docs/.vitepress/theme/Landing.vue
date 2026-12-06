@@ -188,6 +188,10 @@ const installCmd = 'curl -fsSL https://raw.githubusercontent.com/launchapp-dev/a
         <a href="/getting-started/installation">📦 Full install guide →</a>
         <a href="/getting-started/">🚀 Quick start →</a>
       </div>
+      <p class="lede center-narrow">
+        Animus is built and maintained by <a href="https://launchapp.dev">Launchapp</a>, a founder-led AI and software engineering company.
+        Need agents, MCP servers or AI workflows built for your business? <a href="https://launchapp.dev/services/ai-agent-development">Work with the team behind Animus →</a>
+      </p>
     </section>
   </div>
 </template>
