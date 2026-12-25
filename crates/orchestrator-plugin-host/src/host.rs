@@ -1165,8 +1165,9 @@ impl PluginHost {
         }
     }
 
-    /// Graceful shutdown: sends `shutdown` RPC + `exit` notification, waits
-    /// up to [`SHUTDOWN_GRACE`] for the child to exit, then kills it.
+    /// Graceful shutdown: sends `shutdown` RPC + `exit` notification, closes
+    /// the child's stdin, waits up to [`SHUTDOWN_GRACE`] for the child to
+    /// exit, then kills it.
     ///
     /// After this returns, every clone of the host observes
     /// [`HostError::ConnectionLost`] (surfaced as `RpcError`) on any
@@ -1186,6 +1187,14 @@ impl PluginHost {
         // calls on cloned hosts short-circuit to ConnectionLost via the
         // alive flag.
         inner.alive.store(false, Ordering::Release);
+
+        // Close the plugin's stdin. Plugins built on animus-protocol v0.1.13.x
+        // ignore the `exit` notification and stop only at the end of their
+        // input; without this, each of them costs the full SHUTDOWN_GRACE and
+        // a forced kill.
+        if let Ok(mut writer) = tokio::time::timeout(SHUTDOWN_GRACE, inner.transport_write.lock()).await {
+            *writer = Box::new(tokio::io::sink());
+        }
 
         // Killing the child closes stdout, which causes the reader task to
         // see EOF and drain the pending map. We wait briefly for that

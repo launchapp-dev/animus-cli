@@ -168,16 +168,17 @@ fn cap_parallelism() -> usize {
 /// Resolve a sha256 hint for `path` so the manifest cache can be consulted
 /// without spawning a `--manifest` probe.
 ///
-/// We always hash the actual file on disk rather than trusting the
-/// lockfile-recorded sha. Hashing a typical 5-20 MB plugin binary in
-/// release mode costs a few milliseconds; trusting a possibly-stale
-/// lockfile sha would let an out-of-band binary swap (e.g. `cp -p`, tar
-/// restore) serve the wrong cached manifest under the old key. The
+/// We hash the actual file on disk rather than trusting the
+/// lockfile-recorded sha. Trusting a possibly-stale lockfile sha would let
+/// an out-of-band binary swap (e.g. `cp -p`, tar restore) serve the wrong
+/// cached manifest under the old key. A file whose identity (inode, size,
+/// mtime and change time) is the same as when this process last hashed it is
+/// not read again: see [`ManifestCache::hash_binary_remembered`]. The
 /// `lockfile` argument is retained so callers don't break and so future
 /// versions can opportunistically skip the hash when the lockfile records
 /// a path-bound integrity claim. Codex rounds 2 + 4 P2.
 fn resolve_sha_for_binary(_lockfile: Option<&PluginLockfile>, _lock_name: &str, path: &Path) -> Option<String> {
-    ManifestCache::hash_binary(path).ok()
+    ManifestCache::hash_binary_remembered(path).ok()
 }
 
 /// Return `true` when `path` looks plausibly executable so the cache-hit

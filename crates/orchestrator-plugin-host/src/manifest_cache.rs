@@ -17,9 +17,11 @@
 //! safety net for hand-replaced binaries, [`ManifestCache::lookup_for_path`]
 //! also rejects cached entries whose mtime predates the binary's mtime.
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
 use std::time::SystemTime;
 
 use animus_plugin_protocol::PluginManifest;
@@ -195,6 +197,73 @@ impl ManifestCache {
             hasher.update(&buf[..n]);
         }
         Ok(format!("{:x}", hasher.finalize()))
+    }
+
+    /// [`Self::hash_binary`], but a file that did not change since this
+    /// process last hashed it is not read again. One workflow run discovers
+    /// plugins dozens of times; hashing every binary in each pass cost
+    /// 10-20 s a run. For manifest lookups only: a check that protects
+    /// against tampering (install, lock, signature) must use
+    /// [`Self::hash_binary`].
+    pub fn hash_binary_remembered(path: &Path) -> Result<String> {
+        static MEMO: LazyLock<HashMemo> = LazyLock::new(HashMemo::default);
+        MEMO.hash_with(path, Self::hash_binary)
+    }
+}
+
+/// What identifies the content of a file without reading it. The change time
+/// matters: `cp -p` and `tar` can keep the size and the mtime of the binary
+/// they replace, but no ordinary tool can set the change time back.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FileIdentity {
+    device: u64,
+    inode: u64,
+    size: u64,
+    modified: (i64, i64),
+    changed: (i64, i64),
+}
+
+impl FileIdentity {
+    #[cfg(unix)]
+    fn of(path: &Path) -> Option<Self> {
+        use std::os::unix::fs::MetadataExt;
+        let meta = fs::metadata(path).ok()?;
+        Some(Self {
+            device: meta.dev(),
+            inode: meta.ino(),
+            size: meta.size(),
+            modified: (meta.mtime(), meta.mtime_nsec()),
+            changed: (meta.ctime(), meta.ctime_nsec()),
+        })
+    }
+
+    /// No change time here, so nothing is remembered and every call hashes.
+    #[cfg(not(unix))]
+    fn of(_path: &Path) -> Option<Self> {
+        None
+    }
+}
+
+/// The sha256 of each file, kept while its [`FileIdentity`] stays the same.
+#[derive(Default)]
+struct HashMemo(Mutex<HashMap<PathBuf, (FileIdentity, String)>>);
+
+impl HashMemo {
+    fn hash_with(&self, path: &Path, hash: impl Fn(&Path) -> Result<String>) -> Result<String> {
+        let before = FileIdentity::of(path);
+        if let Some(identity) = &before {
+            let known = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            if let Some((_, sha)) = known.get(path).filter(|(kept, _)| kept == identity) {
+                return Ok(sha.clone());
+            }
+        }
+        let sha = hash(path)?;
+        // Keep it only when the file stayed the same while it was read.
+        if let Some(identity) = before.filter(|identity| FileIdentity::of(path).as_ref() == Some(identity)) {
+            let mut known = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            known.insert(path.to_path_buf(), (identity, sha.clone()));
+        }
+        Ok(sha)
     }
 }
 
@@ -396,6 +465,81 @@ mod tests {
         let mut hasher = Sha256::new();
         hasher.update(b"animus");
         assert_eq!(sha, format!("{:x}", hasher.finalize()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_unchanged_binary_is_hashed_once() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("plugin");
+        fs::write(&path, b"v1").unwrap();
+        let (memo, hashed) = (HashMemo::default(), std::cell::Cell::new(0));
+        let hash = |p: &Path| {
+            hashed.set(hashed.get() + 1);
+            ManifestCache::hash_binary(p)
+        };
+        let first = memo.hash_with(&path, hash).unwrap();
+        assert_eq!(memo.hash_with(&path, hash).unwrap(), first);
+        assert_eq!(first, ManifestCache::hash_binary(&path).unwrap());
+        assert_eq!(hashed.get(), 1);
+    }
+
+    /// `cp -p` and `tar` can put another binary in place with the old size and mtime.
+    #[cfg(unix)]
+    #[test]
+    fn a_changed_binary_with_the_old_size_and_mtime_is_hashed_again() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("plugin");
+        fs::write(&path, b"v1").unwrap();
+        let mtime = fs::metadata(&path).unwrap().modified().unwrap();
+        let keep_mtime = |p: &Path| fs::File::options().write(true).open(p).unwrap().set_modified(mtime).unwrap();
+        let memo = HashMemo::default();
+        let v1 = memo.hash_with(&path, ManifestCache::hash_binary).unwrap();
+
+        // Another file renamed over it.
+        let other = dir.path().join("other");
+        fs::write(&other, b"v2").unwrap();
+        keep_mtime(&other);
+        fs::rename(&other, &path).unwrap();
+        let v2 = memo.hash_with(&path, ManifestCache::hash_binary).unwrap();
+        assert_ne!(v2, v1);
+
+        // Rewritten in place: only the change time differs.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        fs::write(&path, b"v3").unwrap();
+        keep_mtime(&path);
+        let v3 = memo.hash_with(&path, ManifestCache::hash_binary).unwrap();
+        assert_ne!(v3, v2);
+        assert_eq!(v3, ManifestCache::hash_binary(&path).unwrap());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_binary_that_changes_while_it_is_hashed_is_not_remembered() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("plugin");
+        fs::write(&path, b"v1").unwrap();
+        let memo = HashMemo::default();
+        memo.hash_with(&path, |p| {
+            let sha = ManifestCache::hash_binary(p);
+            fs::write(p, b"longer v2").unwrap();
+            sha
+        })
+        .unwrap();
+        assert_eq!(
+            memo.hash_with(&path, ManifestCache::hash_binary).unwrap(),
+            ManifestCache::hash_binary(&path).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_missing_binary_is_an_error_and_is_not_remembered() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("plugin");
+        let memo = HashMemo::default();
+        assert!(memo.hash_with(&path, ManifestCache::hash_binary).is_err());
+        fs::write(&path, b"v1").unwrap();
+        assert!(memo.hash_with(&path, ManifestCache::hash_binary).is_ok());
     }
 
     #[cfg(unix)]
