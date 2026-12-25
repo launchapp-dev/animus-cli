@@ -36,6 +36,11 @@ tokio = { version = "1", features = ["io-util", "process", "rt", "rt-multi-threa
 tracing = "0.1"
 uuid = { version = "1.6", features = ["v4", "serde"] }
 
+# sha2 0.10 uses the CPU's SHA-256 instructions on Apple silicon only with `asm` (about 3 times faster). Not on for
+# other targets: they detect the instructions themselves, or the assembly does not build there (MSVC).
+[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
+sha2 = { version = "0.10", features = ["asm"] }
+
 [dev-dependencies]
 tempfile = "3"
 animus-session-backend = { workspace = true }

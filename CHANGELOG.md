@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- **Workflow runs and plugin commands spend less time in the plugin host.**
+  Discovery now hashes an installed plugin once per process, and again only
+  when the file's inode, size, mtime or change time differs. Before, one
+  workflow run hashed every installed plugin 27 to 50 times. Registries, the
+  lockfile, scope and folders are still read on every pass, and install and
+  `plugin lock verify` still hash the file each time. Windows still hashes on
+  every pass. `PluginHost::shutdown` now also closes the plugin's stdin after
+  `exit`, so providers that ignore `exit` (animus-protocol v0.1.13.x) stop at
+  once instead of being killed after 2 seconds. On Apple silicon, SHA-256 uses
+  the CPU's instructions (`sha2` with `asm`). Runs get this through a workflow
+  runner built on this version.
+
 - **The HTTP transport answers only local requests.** `install-defaults
   --include-transports` now pins `animus-transport-http` v0.2.4, which refuses
   (`403`) requests whose `Host` or browser `Origin` is not a loopback address.
